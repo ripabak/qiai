@@ -1,167 +1,145 @@
-# QIAI - Terminal Command Assistant
+# QIAI — Terminal Command Assistant
 
-QIAI (Quick Assistant) is a CLI tool that helps you get relevant terminal commands quickly using AI (OpenAI GPT & Google Gemini).
+Ask any terminal command question in plain language, get instant answers with a safety rating. Supports **OpenAI**, **Google Gemini**, and **OpenRouter** (free models available).
 
-## Installation
+![demo](demo.gif)
+
+## Install
 
 ```bash
 npm install -g qiai
 ```
 
-## Quick Start
+## Setup API Key
 
-### 1. Set up API Keys
-You need at least one API key to use QIAI:
+Pick at least one provider. The last key you set becomes the default.
 
 ```bash
-# Set OpenAI API key (becomes default)
-qiai --set-openai-api-key your-openai-api-key
-
-# Or set Gemini API key (becomes default)
-qiai --set-gemini-api-key your-gemini-api-key
+qiai --set-openrouter-api-key YOUR_KEY   # Recommended — free models available
+qiai --set-gemini-api-key YOUR_KEY
+qiai --set-openai-api-key YOUR_KEY
 ```
 
-### 2. Ask Questions
-```bash
-# Auto-select available provider
-qiai -q "how to list files in directory"
+Where to get keys:
+- **OpenRouter** → https://openrouter.ai/keys
+- **Gemini** → https://makersuite.google.com/app/apikey
+- **OpenAI** → https://platform.openai.com/api-keys
 
-# Force specific provider
-qiai -q "how to install docker" --openai
-qiai -q "how to install docker" --gemini
+---
+
+## Two Ways to Use QIAI
+
+### 1. One-line command
+
+Fire a single question and get an answer immediately.
+
+```bash
+qiai -q "how to list all running processes"
+qiai -q "compress a folder to tar.gz"
+qiai -q "find files larger than 100MB"
 ```
 
-## Usage
+Force a specific provider:
 
-### Basic Commands
 ```bash
-# Ask any command-related question
-qiai -q "your question"                    # Auto-select provider
-qiai -q "your question" --openai           # Force OpenAI
-qiai -q "your question" --gemini           # Force Gemini
-
-# API key management
-qiai --set-openai-api-key your-api-key     # Set OpenAI key
-qiai --set-gemini-api-key your-api-key     # Set Gemini key
-
-# Provider management
-qiai --set-default-provider openai|gemini  # Set default provider
+qiai -q "kill process by port" --openrouter
+qiai -q "kill process by port" --gemini
+qiai -q "kill process by port" --openai
 ```
 
-### Provider Management
-The last API key you set automatically becomes the default provider:
+Use a specific model on the fly:
 
 ```bash
-# Set OpenAI key - becomes default
-qiai --set-openai-api-key your-key
+qiai -q "check disk usage" -m meta-llama/llama-3-8b-instruct:free
+```
 
-# Set Gemini key - becomes default  
-qiai --set-gemini-api-key your-key
+### 2. Interactive mode
 
-# Manually override default
-qiai --set-default-provider openai
+Run `qiai` with no arguments to enter an interactive session. Keep asking questions without retyping the command each time.
+
+```bash
+qiai
+```
+
+You'll see a prompt like `> `. Type your question and press Enter.
+
+**Interactive commands:**
+
+| Command | Description |
+|---|---|
+| `/help` | Show available commands |
+| `/status` | Show current provider & model |
+| `/provider openai\|gemini\|openrouter` | Switch provider for this session |
+| `/model <model-id>` | Switch model for this session |
+| `/list-models` | Browse & select a model interactively |
+| `/clear` | Clear the terminal |
+| `/exit` | Quit |
+
+Example session:
+
+```
+> how to check open ports
+> /provider gemini
+> how to monitor network traffic
+> /list-models
+> how to backup a directory
+> /exit
+```
+
+---
+
+## Model & Provider Management
+
+```bash
+# List all available models
+qiai --list-models
+
+# Set a default model (auto-switches provider to match)
+qiai --set-model google/gemini-2.5-flash:free   # → switches to OpenRouter
+qiai --set-model gemini-2.5-flash               # → switches to Gemini
+qiai --set-model gpt-4o-mini                    # → switches to OpenAI
+
+# Manually set default provider
+qiai --set-default-provider openrouter
 qiai --set-default-provider gemini
+qiai --set-default-provider openai
 ```
 
-## Examples
-
-### Docker Commands
-```bash
-$ qiai -q "how to stop all docker containers"
-Using GEMINI provider...
-┌─────────────────────────────────┬─────────────────────┬──────────────┐
-│ COMMAND                         │ DESCRIPTION         │ DANGER_LEVEL │
-├─────────────────────────────────┼─────────────────────┼──────────────┤
-│ docker stop $(docker ps -q)    │ Stop all containers │ Level 2      │
-└─────────────────────────────────┴─────────────────────┴──────────────┘
-```
-
-### Git Commands
-```bash
-$ qiai -q "clone laravel project"
-Using OPENAI provider...
-┌─────────────────────────────────────┬─────────────────────────┬──────────────┐
-│ COMMAND                             │ DESCRIPTION             │ DANGER_LEVEL │
-├─────────────────────────────────────┼─────────────────────────┼──────────────┤
-│ composer create-project laravel/... │ Create Laravel project  │ Level 1      │
-│ cd my-project && php artisan serve  │ Start dev server        │ Level 1      │
-└─────────────────────────────────────┴─────────────────────────┴──────────────┘
-```
-
-### System Commands
-```bash
-$ qiai -q "check disk usage"
-$ qiai -q "find large files"
-$ qiai -q "kill process by name"
-$ qiai -q "compress folder to zip"
-```
+---
 
 ## Response Format
 
-QIAI returns commands in a structured table format:
-- **Command**: The actual terminal command to run
-- **Description**: Brief explanation of what the command does  
-- **Danger Level**: Safety indicator
-  - Level 1: Safe commands (read-only, basic operations)
-  - Level 2: Commands that might change data
-  - Level 3: Potentially destructive commands
+Answers come as a table with three columns:
 
-## API Keys Setup
+| Column | Description |
+|---|---|
+| **Command** | The actual terminal command |
+| **Description** | What the command does |
+| **Danger Level** | Safety rating: Level 1 (safe) → Level 3 (destructive) |
 
-### OpenAI API Key
-1. Go to [OpenAI Platform](https://platform.openai.com/api-keys)
-2. Create a new API key
-3. Set it: `qiai --set-openai-api-key your-key`
+Example:
 
-### Google Gemini API Key  
-1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Create a new API key
-3. Set it: `qiai --set-gemini-api-key your-key`
+```
+┌─────────────────────────────────┬──────────────────────┬──────────────┐
+│ COMMAND                         │ DESCRIPTION          │ DANGER_LEVEL │
+├─────────────────────────────────┼──────────────────────┼──────────────┤
+│ docker stop $(docker ps -q)     │ Stop all containers  │ Level 2      │
+└─────────────────────────────────┴──────────────────────┴──────────────┘
+```
 
-## Features
-
-- **Multi-AI Support**: Works with both OpenAI GPT and Google Gemini
-- **Auto Provider Selection**: Automatically uses available AI provider
-- **OS-Specific**: Provides commands for your operating system (Windows, macOS, Linux)
-- **Smart Responses**: Returns organized commands with safety levels
-- **Token Optimized**: Efficient prompts to reduce API costs
+---
 
 ## Troubleshooting
 
-### Command Not Found
+**Command not found after install**
 ```bash
-# Reinstall globally
 npm install -g qiai
-
-# Check installation
 which qiai
 ```
 
-### API Errors
-- Verify your API keys are valid
-- Check your internet connection
-- Ensure you have API credits/quota available
-
-### No Response
-- Make sure your question is about terminal commands
-- Try rephrasing your question
-- Check if the provider is working: `qiai -q "list files" --openai`
-
-## More Examples
-
+**API errors** — check your key is valid and has quota. Test with:
 ```bash
-# Development
-qiai -q "start a local python web server"
-qiai -q "install node modules"
-qiai -q "run database migration with express"
-
-# System Administration  
-qiai -q "check system memory"
-qiai -q "monitor network traffic"
-qiai -q "backup directory"
-
-# File Operations
-qiai -q "copy files recursively"
-qiai -q "find files by extension"
-qiai -q "change file permissions"
+qiai -q "list files" --openai
 ```
+
+**No response** — rephrase your question to be more command-focused, e.g. *"how to restart nginx"* instead of *"nginx problem"*.
